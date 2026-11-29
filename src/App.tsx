@@ -404,6 +404,20 @@ export default function App() {
     });
   };
 
+  const handleUseLocation = () => {
+    if (!navigator.geolocation) {
+      showToast('Location unavailable', 'Search for your city instead.', 'info');
+      return;
+    }
+    navigator.geolocation.getCurrentPosition(({ coords }) => {
+      const latitude = Math.round(coords.latitude * 100) / 100;
+      const longitude = Math.round(coords.longitude * 100) / 100;
+      setActiveCity({ id: `local-${latitude}-${longitude}`, name: 'Current location',
+        country: '', latitude, longitude });
+    }, () => showToast('Location unavailable', 'Allow location access or search for your city.', 'info'),
+    { enableHighAccuracy: false, timeout: 10000, maximumAge: 300000 });
+  };
+
   const handleRemoveSavedCity = (cityId: string) => {
     setSavedCities((prev) => {
       const next = prev.filter((c) => c.id !== cityId);
@@ -430,12 +444,12 @@ export default function App() {
       const cityName = displayBundle?.location.name || activeCity.name;
       dispatchPushNotification(
         `Severe Alerts Enabled — ${cityName}`,
-        'You will be notified immediately if severe weather develops.',
+        'Weather alerts can appear while Habari Weather is open.',
         'habari-opt-in'
       );
       showToast(
         'Push Alerts Active',
-        `Monitoring ${cityName} for storms, high winds, extreme temperatures, and heavy precipitation.`,
+        `Checking ${cityName} for severe conditions while the app is open.`,
         'info'
       );
     } else {
@@ -468,7 +482,7 @@ export default function App() {
         ? 'Sample alert: Gusts up to 55 mph and heavy rain moving across the metro area.'
         : 'Sample alert: Gusts up to 88 km/h and heavy rain moving across the metro area.';
 
-    const res = dispatchPushNotification(title, body, 'habari-test-alert');
+    const res = await dispatchPushNotification(title, body, 'habari-test-alert');
     showToast(
       title,
       res.deliveredNative ? `${body} (Sent to system notifications)` : body,
@@ -699,6 +713,11 @@ export default function App() {
 
           {/* Zone 3: Alert Indicator, Install App + °F / °C Unit Toggle */}
           <div className="flex items-center gap-2 order-2 md:order-3 shrink-0">
+            <button type="button" onClick={handleUseLocation}
+              aria-label="Use current location" title="Use current location"
+              className="inline-flex items-center justify-center min-h-11 min-w-11 rounded-xl border border-slate-700 bg-slate-900 text-sky-300 hover:bg-slate-800 focus-visible:outline focus-visible:outline-sky-400">
+              <MapPin className="w-5 h-5" aria-hidden="true" />
+            </button>
             <PWAInstallButton />
 
             {hasSevereAlert && displayBundle && (

@@ -31,11 +31,11 @@ export function shouldNotifyForAlert(alert: WeatherAlert, prefs: AlertPreference
   return false;
 }
 
-export function dispatchPushNotification(
+export async function dispatchPushNotification(
   title: string,
   body: string,
   tag?: string
-): { deliveredNative: boolean; reason?: string } {
+): Promise<{ deliveredNative: boolean; reason?: string }> {
   if (typeof window === 'undefined' || !('Notification' in window)) {
     return { deliveredNative: false, reason: 'Browser notifications unavailable' };
   }
@@ -45,6 +45,13 @@ export function dispatchPushNotification(
   }
 
   try {
+    const registration = 'serviceWorker' in navigator ? await navigator.serviceWorker.getRegistration() : undefined;
+    if (registration?.active) {
+      await registration.showNotification(title, {
+        body, tag: tag || 'habari-weather-alert', icon: '/pwa-192x192.png',
+      });
+      return { deliveredNative: true };
+    }
     const notification = new Notification(title, {
       body,
       tag: tag || 'habari-weather-alert',
